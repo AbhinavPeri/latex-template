@@ -1,0 +1,14 @@
+[
+  {
+    "label": "LaTeX: forward search",
+    "command": "./scripts/forward-search.sh",
+    "args": ["$ZED_ROW", "$ZED_FILE"],
+    "reveal": "never",
+    "use_new_terminal": false
+  },
+  {
+    "label": "LaTeX: watch",
+    "command": "make watch",
+    "reveal": "always"
+  }
+]

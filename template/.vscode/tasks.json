@@ -1,0 +1,20 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "LaTeX: forward search",
+      "type": "shell",
+      "command": "./scripts/forward-search.sh",
+      "args": ["${lineNumber}", "${file}"],
+      "presentation": { "reveal": "silent", "panel": "dedicated", "close": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "LaTeX: watch",
+      "type": "shell",
+      "command": "make watch",
+      "isBackground": true,
+      "problemMatcher": []
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+.build/
+.texmf/
+.direnv/
+*.synctex.gz
+.DS_Store
