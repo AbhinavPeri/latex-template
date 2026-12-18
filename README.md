@@ -11,7 +11,7 @@ can start a new paper either way.
 **By cloning** — the repo root *is* the project:
 
 ```sh
-git clone --depth 1 git@github.com:USER/latex-template.git my-paper
+git clone --depth 1 git@github.com:AbhinavPeri/latex-template.git my-paper
 cd my-paper && rm -rf .git && git init
 nix develop
 make watch
@@ -21,7 +21,7 @@ make watch
 
 ```sh
 mkdir my-paper && cd my-paper
-nix flake init -t github:USER/latex-template
+nix flake init -t github:AbhinavPeri/latex-template
 nix develop
 make watch
 ```
