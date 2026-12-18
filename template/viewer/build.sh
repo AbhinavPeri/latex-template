@@ -17,11 +17,20 @@ if [[ -x "$bin" && "$bin" -nt "$src" ]]; then
   exit 0
 fi
 
-if ! xcrun --find swiftc >/dev/null 2>&1; then
-  echo "error: no Swift toolchain found. Install Xcode Command Line Tools:" >&2
+# A Nix dev shell points SDKROOT/DEVELOPER_DIR at a nixpkgs SDK stub that ships
+# no Swift standard library, and injects CFLAGS that confuse the Apple driver.
+# Reach past all of it to the real Xcode toolchain.
+unset SDKROOT DEVELOPER_DIR MACOSX_DEPLOYMENT_TARGET
+unset NIX_CFLAGS_COMPILE NIX_LDFLAGS NIX_CFLAGS_LINK CPATH LIBRARY_PATH
+
+if ! /usr/bin/xcrun --find swiftc >/dev/null 2>&1; then
+  echo "error: no Swift toolchain found. Install the Xcode Command Line Tools:" >&2
   echo "         xcode-select --install" >&2
   exit 1
 fi
+
+DEVELOPER_DIR="$(/usr/bin/xcode-select -p)"; export DEVELOPER_DIR
+SDKROOT="$(/usr/bin/xcrun --sdk macosx --show-sdk-path)"; export SDKROOT
 
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 
@@ -45,7 +54,7 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
-xcrun swiftc -swift-version 5 -O "$src" -o "$bin" \
+/usr/bin/xcrun swiftc -swift-version 5 -O "$src" -o "$bin" \
   -framework AppKit -framework PDFKit -framework CoreImage
 
 # Ad-hoc signature: enough for a locally built app, no notarization needed since
