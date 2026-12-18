@@ -4,8 +4,8 @@
     {
       "label": "LaTeX: forward search",
       "type": "shell",
-      "command": "./scripts/forward-search.sh",
-      "args": ["${lineNumber}", "${file}"],
+      "command": "bash",
+      "args": ["./scripts/forward-search.sh", "${lineNumber}", "${file}"],
       "presentation": { "reveal": "silent", "panel": "dedicated", "close": true },
       "problemMatcher": []
     },

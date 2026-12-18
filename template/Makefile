@@ -7,7 +7,7 @@ PDF  := $(OUT)/$(MAIN).pdf
 
 ## watch — continuous rebuild with a live preview window
 watch: viewer
-	@./scripts/watch.sh $(MAIN)
+	@bash ./scripts/watch.sh $(MAIN)
 
 ## build — compile once
 build:
@@ -15,11 +15,11 @@ build:
 
 ## open — open the preview window without starting a build loop
 open: viewer
-	@./scripts/preview.sh $(PDF)
+	@bash ./scripts/preview.sh $(PDF)
 
 ## forward — scroll the preview to a source line:  make forward LINE=42
 forward:
-	@./scripts/forward-search.sh $(LINE) $(FILE)
+	@bash ./scripts/forward-search.sh $(LINE) $(FILE)
 
 ## viewer — compile the preview app (no-op once built)
 viewer:

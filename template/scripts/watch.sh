@@ -6,7 +6,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 main="${1:-main}"
 pdf="$root/.build/$main.pdf"
 
-"$root/scripts/preview.sh" "$pdf"
+bash "$root/scripts/preview.sh" "$pdf"
 
 echo "  watching $main.tex — preview window is live, Ctrl-C to stop"
 echo ""

@@ -1,8 +1,8 @@
 [
   {
     "label": "LaTeX: forward search",
-    "command": "./scripts/forward-search.sh",
-    "args": ["$ZED_ROW", "$ZED_FILE"],
+    "command": "bash",
+    "args": ["./scripts/forward-search.sh", "$ZED_ROW", "$ZED_FILE"],
     "reveal": "never",
     "use_new_terminal": false
   },
