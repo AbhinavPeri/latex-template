@@ -7,7 +7,14 @@
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
-\usepackage{microtype}
+
+% microtype's protrusion/expansion is a pdfTeX strength, and TeXpresso's patched
+% XeTeX engine chokes on its use of \partokencontext — three phantom errors on
+% every compile. Load it only where it both works and earns its keep.
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage{microtype}
+\fi
 
 % ---- Math ---------------------------------------------------------------
 \usepackage{amsmath, amssymb, amsthm}

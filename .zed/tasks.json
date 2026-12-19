@@ -1,14 +1,12 @@
 [
   {
-    "label": "LaTeX: forward search",
-    "command": "bash",
-    "args": ["./scripts/forward-search.sh", "$ZED_ROW", "$ZED_FILE"],
-    "reveal": "never",
-    "use_new_terminal": false
+    "label": "LaTeX: build",
+    "command": "make build",
+    "reveal": "always"
   },
   {
-    "label": "LaTeX: watch",
-    "command": "make watch",
+    "label": "LaTeX: export PDF",
+    "command": "make export",
     "reveal": "always"
   }
 ]

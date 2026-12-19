@@ -1,7 +1,8 @@
 # latex-template
 
-A LaTeX project skeleton: a pinned full TeX Live toolchain and a small native
-macOS PDF viewer that live-reloads without losing your place.
+A LaTeX project skeleton: a pinned full TeX Live toolchain and live preview in
+Zed via [TeXpresso](https://github.com/let-def/texpresso), wired up
+automatically by the dev shell.
 
 This repo is simultaneously a working project and a template of itself, so you
 can start a new paper either way.
@@ -12,103 +13,77 @@ can start a new paper either way.
 
 ```sh
 git clone --depth 1 git@github.com:AbhinavPeri/latex-template.git my-paper
-cd my-paper && rm -rf .git && git init
-nix develop
-make watch
+cd my-paper && rm -rf .git && git init && git add -A && git commit -m "init"
+direnv allow
 ```
+
+The `git commit` matters: flakes only read git-tracked files, so `nix develop`
+fails with *"Path 'flake.nix' is not tracked by Git"* until something is
+committed.
 
 **Or with Nix**, which skips the git dance:
 
 ```sh
 mkdir my-paper && cd my-paper
 nix flake init -t github:AbhinavPeri/latex-template
-nix develop
-make watch
+direnv allow     # or: nix develop
 ```
-
-On GitHub you can also mark the repo as a template repository and use
-*Use this template* to get a fresh repo with no shared history.
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
-| `make watch` | Continuous rebuild + live preview window |
-| `make build` | Compile once to `.build/main.pdf` |
-| `make open` | Open the preview window without a build loop |
-| `make forward LINE=n` | Scroll the preview to a source line |
-| `make stop` | Close the preview window |
+| `make build` | Compile to `.build/main.pdf` |
+| `make export` | Build, then copy the PDF to `./main.pdf` for sharing |
+| `make zed-setup` | Re-point Zed's TeXpresso extension (the dev shell does this for you) |
 | `make clean` / `distclean` | Remove intermediates / everything generated |
 
-Build a different file with `make watch MAIN=paper`.
+`nix build` compiles the PDF in a sandbox without touching your shell.
 
-## The preview window
+## Live preview
 
-`TeXPreview` is a PDFKit app built from `viewer/main.swift` into `.build/` on
-first use. It renders through the same framework Preview.app uses, so pages are
-identical — but it reloads in place, preserving scroll position and zoom.
+Install the [TeXpresso extension](https://zed.dev/extensions/texpresso) in Zed
+alongside the LaTeX extension, then open the project. The preview updates on
+save and follows your cursor, recompiling incrementally rather than rerunning
+the whole document.
 
-| Key | Action |
-| --- | --- |
-| ⌘-click in the PDF | Jump to the source line that produced it |
-| ⌘+ / ⌘- | Zoom |
-| ⌘0 / ⌘9 | Actual size / fit width |
-| ⌘⇧I | Invert colors (night reading) |
-| ⌘R | Force reload |
-| ⌃⌘F | Full screen |
+Nothing to configure. The dev shell runs `scripts/zed-setup.sh`, which writes
+`.build/bin/texpresso` — a wrapper with this flake's TeX Live and fontconfig
+paths baked in — and points `.zed/settings.json` at it. The wrapper is
+necessary: Zed spawns language servers with its own environment, so the bare
+binary fails with `cannot find kpsewhich`. It regenerates itself after
+`nix flake update`, and rewrites nothing when paths are unchanged.
 
-### Jumping from editor to PDF
+If the preview doesn't appear on first open, run *editor: restart language
+server* from the command palette.
 
-`make forward LINE=120`, or run the *LaTeX: forward search* task — it's defined
-for both VS Code (`.vscode/tasks.json`) and Zed (`.zed/tasks.json`). To bind a
-key in VS Code, add to `keybindings.json`:
+### Engine note
 
-```json
-{ "key": "cmd+alt+j", "command": "workbench.action.tasks.runTask",
-  "args": "LaTeX: forward search" }
-```
+TeXpresso uses **XeTeX**; `make build` uses whatever `.latexmkrc` specifies
+(pdflatex by default). Output is equivalent for most documents, but set
+`$pdf_mode = 5` if you want preview and final build to match exactly.
 
-### A different editor for ⌘-click
-
-VS Code, Cursor, and Zed are detected automatically. Otherwise:
-
-```sh
-export TEXPREVIEW_EDITOR='nvim --server /tmp/nvim.sock --remote +{line} {file}'
-```
-
-`{file}` and `{line}` are substituted.
+For the same reason `main.tex` guards microtype behind `\ifPDFTeX` —
+TeXpresso's patched engine raises phantom errors on it.
 
 ## Adding packages
 
 `texliveFull` ships every package on CTAN, so `\usepackage` just works. To trim
-it, edit `flake.nix`:
+the ~7GB closure, edit `flake.nix`:
 
 ```nix
-tex = pkgs.texlive.combine {
+pkgs.texlive.combine {
   inherit (pkgs.texlive) scheme-medium tikz-cd biblatex siunitx;
-};
+}
 ```
-
-## Switching engines
-
-`.latexmkrc` sets the engine: `$pdf_mode = 1` (pdflatex), `4` (lualatex),
-`5` (xelatex). Use 4 or 5 for system fonts via `fontspec`.
-
-## How it fits together
-
-`make watch` starts two independent processes. `latexmk -pvc` watches your
-`.tex` sources and rewrites `.build/main.pdf`; the viewer watches that PDF and
-knows nothing about LaTeX. They communicate only through the file.
-
-The viewer watches the *directory*, since TeX replaces the PDF rather than
-editing it, and retries briefly if it catches a half-written file. Forward
-search works the same way: `scripts/forward-search.sh` resolves a source line to
-a PDF rectangle with `synctex` and drops the coordinates in
-`.build/.texpreview-goto`, which the existing watcher picks up. No daemon, no
-ports.
 
 ## Requirements
 
-Nix with flakes, plus Xcode Command Line Tools for the viewer
-(`xcode-select --install`). Everything else comes from the flake.
+Nix with flakes, and Zed with the TeXpresso and LaTeX extensions.
 `flake.lock` pins nixpkgs, so the toolchain is identical on any machine.
+
+## Previous versions
+
+A native macOS PDFKit viewer (`TeXPreview`) with SyncTeX and editor-agnostic
+live reload lived here until the switch to TeXpresso. It's preserved on the
+`texpreview-viewer` branch and tag `v1-texpreview`.

@@ -1,72 +1,76 @@
 {
-  description = "A LaTeX project: full TeX Live toolchain and a native live-preview window";
+  description = "LaTeX project template: pinned TeX Live with TeXpresso live preview";
 
-  inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    flake-utils.url = "github:numtide/flake-utils";
-  };
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
-  outputs = { self, nixpkgs, flake-utils }:
-    # This repo is both a working project and a template of itself, so you can
-    # either `git clone` it or `nix flake init -t github:you/latex-template`.
+  outputs = { self, nixpkgs }:
+    let
+      systems = [ "aarch64-darwin" "x86_64-darwin" "aarch64-linux" "x86_64-linux" ];
+      forAllSystems = f:
+        nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
+    in
     {
+      # This repo is both a working project and a template of itself, so you can
+      # either `git clone` it or `nix flake init -t github:AbhinavPeri/latex-template`.
       templates.default = {
         path = ./.;
-        description = "LaTeX project: full TeX Live, latexmk, native live preview";
+        description = "LaTeX project: pinned TeX Live, TeXpresso live preview in Zed";
         welcomeText = ''
           # LaTeX project ready
 
-              nix develop      # or: direnv allow
-              make watch
+              direnv allow     # or: nix develop
+              make export
 
-          A preview window opens and reloads on every save, keeping your scroll
-          position. Command-click any text in the PDF to jump to its source line.
+          Open the project in Zed for live preview via the TeXpresso extension;
+          the dev shell wires it up automatically.
         '';
       };
-    }
-    //
-    flake-utils.lib.eachDefaultSystem (system:
-      let
-        pkgs = nixpkgs.legacyPackages.${system};
 
-        # Every package CTAN ships. Swap for `scheme-medium` if you'd rather not
-        # carry ~7GB in the store; add individual packages via
-        # `texlive.combine { inherit (texlive) scheme-medium tikz-cd ...; }`.
-        tex = pkgs.texliveFull;
+      devShells = forAllSystems (pkgs: {
+        default = pkgs.mkShell {
+          packages = [
+            # Every package CTAN ships. Swap for a `texlive.combine` of
+            # scheme-medium plus named packages to shed the ~7GB closure.
+            pkgs.texliveFull
 
-        tools = [
-          tex
-          pkgs.texlab # LSP: completion, diagnostics, formatting
-          pkgs.gnumake
-        ] ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [
-          pkgs.zathura
-        ];
-      in
-      {
-        devShells.default = pkgs.mkShell {
-          packages = tools;
+            pkgs.texpresso # incremental XeTeX engine behind the Zed extension
+            pkgs.texlab # LSP: completion and diagnostics, alongside texpresso-lsp
+            pkgs.fontconfig # texpresso needs a fonts.conf to resolve fonts
+            pkgs.gnumake
+          ];
 
           shellHook = ''
+            # texpresso links the Nix fontconfig, which ships no default config.
+            export FONTCONFIG_FILE="${pkgs.fontconfig.out}/etc/fonts/fonts.conf"
+
             export TEXMFHOME="$PWD/.texmf"
             export TEXMFVAR="$PWD/.build/texmf-var"
             mkdir -p "$TEXMFVAR"
 
+            # Keep Zed's TeXpresso extension pointed at this flake's binaries.
+            # Idempotent: silent unless the store paths actually changed.
+            if [ -f ./scripts/zed-setup.sh ]; then
+              bash ./scripts/zed-setup.sh --quiet || true
+            fi
+
             echo ""
             echo "  LaTeX environment ready — $(pdftex --version | head -1)"
             echo ""
-            echo "    make watch    continuous build + live preview"
-            echo "    make build    one-shot build to .build/"
-            echo "    make clean    remove build artifacts"
+            echo "    make build      compile to .build/"
+            echo "    make export     build and copy the PDF to ./main.pdf"
+            echo "    make zed-setup  re-point Zed's TeXpresso extension"
+            echo "    make clean      remove build artifacts"
             echo ""
           '';
         };
+      });
 
-        packages.default = self.packages.${system}.document;
-
-        packages.document = pkgs.stdenvNoCC.mkDerivation {
+      # `nix build` produces the PDF in a sandbox, without touching your shell.
+      packages = forAllSystems (pkgs: {
+        default = pkgs.stdenvNoCC.mkDerivation {
           name = "document";
           src = ./.;
-          nativeBuildInputs = [ tex ];
+          nativeBuildInputs = [ pkgs.texliveFull ];
           buildPhase = ''
             export TEXMFHOME=./.texmf TEXMFVAR=./.texmf-var
             latexmk -interaction=nonstopmode -pdf -outdir=out main.tex
@@ -76,12 +80,6 @@
             cp out/main.pdf $out/
           '';
         };
-
-        apps.watch = {
-          type = "app";
-          program = "${pkgs.writeShellScript "watch" ''
-            exec ${pkgs.gnumake}/bin/make watch
-          ''}";
-        };
       });
+    };
 }

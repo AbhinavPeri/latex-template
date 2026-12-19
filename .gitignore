@@ -3,3 +3,6 @@
 .direnv/
 *.synctex.gz
 .DS_Store
+
+.zed/settings.json
+/*.pdf
